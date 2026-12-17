@@ -62,10 +62,8 @@ def get_matches():
 
             print("-" * 35)
 
-    except Exception as error:
+        except Exception as error:    except Exception as error:
         print("API ERROR:", error)
-
-
-if __name__ == "__main__":
-    get_matches()
-  
+        if hasattr(error, "read"):
+            print("API RESPONSE:", error.read().decode("utf-8", errors="replace"))
+        
