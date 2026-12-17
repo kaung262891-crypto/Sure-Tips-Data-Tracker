@@ -2,15 +2,19 @@
 import os
 import json
 import urllib.request
+import urllib.error
 from datetime import datetime, timedelta, timezone
 
+# Football Data API
 API_TOKEN = os.getenv("FOOTBALL_DATA_TOKEN")
 BASE_URL = "https://api.football-data.org/v4"
 
+# Myanmar Time
 MYANMAR_TZ = timezone(timedelta(hours=6, minutes=30))
 
 
 def get_matches():
+
     if not API_TOKEN:
         print("ERROR: FOOTBALL_DATA_TOKEN is missing.")
         return
@@ -22,48 +26,110 @@ def get_matches():
 
     request = urllib.request.Request(
         url,
-        headers={"X-Auth-Token": API_TOKEN}
+        headers={
+            "X-Auth-Token": API_TOKEN,
+            "Accept": "application/json"
+        }
     )
 
+    print("=" * 40)
+    print("SURE TIPS - FOOTBALL DATA TRACKER")
+    print("DATE:", today)
+    print("=" * 40)
+
     try:
-        with urllib.request.urlopen(request, timeout=30) as response:
-            data = json.loads(response.read().decode("utf-8"))
+        with urllib.request.urlopen(
+            request, timeout=30
+        ) as response:
+
+            data = json.loads(
+                response.read().decode("utf-8")
+            )
 
         matches = data.get("matches", [])
 
-        print("SURE TIPS - FOOTBALL DATA")
-        print("DATE:", today)
-        print("=" * 35)
+        print("Total Matches:", len(matches))
+        print("-" * 40)
 
         if not matches:
             print("No matches found today.")
             return
 
         for match in matches:
-            home = match["homeTeam"].get("name", "Unknown")
-            away = match["awayTeam"].get("name", "Unknown")
-            status = match.get("status", "UNKNOWN")
+
+            home = match.get(
+                "homeTeam", {}
+            ).get("name", "Unknown")
+
+            away = match.get(
+                "awayTeam", {}
+            ).get("name", "Unknown")
+
+            status = match.get(
+                "status", "UNKNOWN"
+            )
 
             utc_time = datetime.fromisoformat(
                 match["utcDate"].replace("Z", "+00:00")
             )
-            local_time = utc_time.astimezone(MYANMAR_TZ)
 
-            score = match.get("score", {}).get("fullTime", {})
+            local_time = utc_time.astimezone(
+                MYANMAR_TZ
+            )
+
+            score = match.get(
+                "score", {}
+            ).get("fullTime", {})
+
             home_score = score.get("home")
             away_score = score.get("away")
 
-            print(f"\n{home} vs {away}")
-            print("Time:", local_time.strftime("%H:%M"), "MMT")
+            competition = match.get(
+                "competition", {}
+            ).get("name", "Unknown Competition")
+
+            print()
+            print("Competition:", competition)
+            print("Match:", home, "vs", away)
+            print(
+                "Time:",
+                local_time.strftime("%Y-%m-%d %H:%M"),
+                "MMT"
+            )
             print("Status:", status)
 
             if home_score is not None and away_score is not None:
-                print(f"Score: {home_score} - {away_score}")
+                print(
+                    "Score:",
+                    home_score,
+                    "-",
+                    away_score
+                )
+            else:
+                print("Score: Not available yet")
 
-            print("-" * 35)
+            print("-" * 40)
 
-        except Exception as error:    except Exception as error:
-        print("API ERROR:", error)
-        if hasattr(error, "read"):
-            print("API RESPONSE:", error.read().decode("utf-8", errors="replace"))
-        
+    except urllib.error.HTTPError as error:
+
+        print("API HTTP ERROR:", error.code)
+
+        try:
+            details = error.read().decode(
+                "utf-8", errors="replace"
+            )
+            print("API RESPONSE:", details)
+        except Exception:
+            print("Could not read API error details.")
+
+    except urllib.error.URLError as error:
+
+        print("CONNECTION ERROR:", error.reason)
+
+    except Exception as error:
+
+        print("GENERAL ERROR:", str(error))
+
+
+if __name__ == "__main__":
+    get_matches()
