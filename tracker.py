@@ -126,10 +126,17 @@ def get_matches():
 
         print("CONNECTION ERROR:", error.reason)
 
+        except urllib.error.HTTPError as error:
+        print("API HTTP ERROR:", error.code)
+        print("API RESPONSE:", error.read().decode(
+            "utf-8", errors="replace"
+        ))
+
+    except urllib.error.URLError as error:
+        print("CONNECTION ERROR:", error.reason)
+
     except Exception as error:
-
         print("GENERAL ERROR:", str(error))
-
 
 if __name__ == "__main__":
     get_matches()
